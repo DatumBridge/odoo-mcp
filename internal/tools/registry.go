@@ -62,6 +62,9 @@ var toolOutputs = map[string]string{
 	// Generic & Discovery (2)
 	"odoo_execute_kw":      "result, model, method",
 	"odoo_describe_model":  "fields, model",
+
+	// Travel expense (4)
+	"odoo_get_ticket_checklist": "checklist_version, schema_version, items",
 }
 
 type relatedMeta struct {
@@ -143,6 +146,7 @@ func Register() ([]mcp.ToolDesc, map[string]mcp.ToolHandler) {
 	registerSalesTools(add)
 	registerProjectTools(add)
 	registerGenericTools(add)
+	registerTravelTools(add)
 
 	return descs, handlers
 }

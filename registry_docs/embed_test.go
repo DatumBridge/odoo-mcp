@@ -35,11 +35,14 @@ var allOdooTools = []string{
 
 	// Generic & Discovery (2)
 	"odoo_execute_kw", "odoo_describe_model",
+
+	// Travel expense
+	"odoo_get_ticket_checklist",
 }
 
 func TestMarkdown_AllToolsExistAndConformToVibePrinciples(t *testing.T) {
-	if len(allOdooTools) != 41 {
-		t.Fatalf("expected 41 tools, got %d", len(allOdooTools))
+	if len(allOdooTools) != 42 {
+		t.Fatalf("expected 42 tools, got %d", len(allOdooTools))
 	}
 
 	for _, name := range allOdooTools {
