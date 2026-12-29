@@ -22,6 +22,11 @@ func registerTravelChecklistTool(add toolAdder) {
 
 func checkTravelChecklist(m map[string]interface{}) (map[string]interface{}, *travelError) {
 	ticketType := travelTicketType
+	if raw, present := m["ticket_type"]; present && raw != nil {
+		if _, isString := raw.(string); !isString {
+			return nil, validationError("ticket_type must be %s", travelTicketType)
+		}
+	}
 	if v, ok := m["ticket_type"].(string); ok && v != "" {
 		ticketType = v
 	}

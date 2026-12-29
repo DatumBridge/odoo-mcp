@@ -66,6 +66,7 @@ Errors come back as an MCP Tool Error with a JSON body `{"success": false, "erro
 | `INVALID_STATE` | false | The action is not allowed in the ticket's state. | Read `allowed_actions` in the status. |
 | `BLOCKING_ISSUES` | false | APPROVE with blocking issues or outdated validation. | RETURN or REJECT, or `REVALIDATE` first. |
 | `TICKET_NOT_FOUND` | false | Unknown `ticket_id`. | Fix the id. |
+| `MAPPING_MISSING` | false | Posting after APPROVE found no account mapping or journal (the ticket stays `APPROVED` with a `posting_error`). | Stop. Report to the operator, then `RETRY_POST`. |
 | `FORBIDDEN` | false | The Odoo user is not in the Travel Expense Service group, or the actor is not allowed. | Stop. Report to the operator. |
 | `INTERNAL` | true | Unexpected Odoo error. | Retry with backoff. |
 

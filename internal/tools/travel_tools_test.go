@@ -294,3 +294,68 @@ func TestTravelTicketNotFoundIsMapped(t *testing.T) {
 		t.Fatalf("got %s", text)
 	}
 }
+
+func TestTravelCreateRejectsOutOfRangeValues(t *testing.T) {
+	f := newFakeOdoo(t, func(string, map[string]interface{}) interface{} { return nil })
+	cases := map[string]func(a map[string]interface{}){
+		"amount above int32": func(a map[string]interface{}) {
+			a["lines"].([]interface{})[0].(map[string]interface{})["amount"] = float64(1 << 31)
+		},
+		"negative amount": func(a map[string]interface{}) {
+			a["lines"].([]interface{})[0].(map[string]interface{})["amount"] = float64(-1)
+		},
+		"huge amount": func(a map[string]interface{}) {
+			a["lines"].([]interface{})[0].(map[string]interface{})["amount"] = 1e16
+		},
+		"check_out = check_in": func(a map[string]interface{}) {
+			a["lines"].([]interface{})[0].(map[string]interface{})["check_out"] = "2026-12-12"
+		},
+		"negative nights": func(a map[string]interface{}) {
+			a["lines"].([]interface{})[0].(map[string]interface{})["nights"] = float64(-1)
+		},
+		"fractional days":    func(a map[string]interface{}) { a["lines"].([]interface{})[0].(map[string]interface{})["days"] = 1.5 },
+		"ticket_type number": func(a map[string]interface{}) { a["ticket_type"] = float64(1) },
+	}
+	for name, mutate := range cases {
+		args := validCreateArgs()
+		delete(args, "total_amount")
+		mutate(args)
+		res, text := f.call(t, "odoo_create_ticket", args)
+		if res["isError"] != true || errorCode(t, text) != "VALIDATION_ERROR" {
+			t.Errorf("%s: expected VALIDATION_ERROR, got %s", name, text)
+		}
+	}
+	if len(f.calls) != 0 {
+		t.Errorf("invalid input must not reach Odoo, got %d calls", len(f.calls))
+	}
+}
+
+func TestTravelUpdateChangesChecks(t *testing.T) {
+	f := newFakeOdoo(t, func(string, map[string]interface{}) interface{} { return nil })
+	base := map[string]interface{}{"ticket_id": "TE-0001", "action": "UPDATE_DATA", "actor_ref": "m1", "expected_version": float64(2)}
+	for name, changes := range map[string]map[string]interface{}{
+		"no confirmation ref": {"destination": "HN"},
+		"unknown key":         {"destination": "HN", "maker_confirmation_ref": "c2", "state": "POSTED"},
+	} {
+		args := map[string]interface{}{}
+		for k, v := range base {
+			args[k] = v
+		}
+		args["changes"] = changes
+		res, text := f.call(t, "odoo_update_ticket", args)
+		if res["isError"] != true || errorCode(t, text) != "VALIDATION_ERROR" {
+			t.Errorf("%s: expected VALIDATION_ERROR, got %s", name, text)
+		}
+	}
+	if len(f.calls) != 0 {
+		t.Errorf("invalid input must not reach Odoo, got %d calls", len(f.calls))
+	}
+}
+
+func TestTravelOdooFailureIsInternalAndRetryable(t *testing.T) {
+	f := newFakeOdoo(t, func(string, map[string]interface{}) interface{} { return "not a dict" })
+	res, text := f.call(t, "odoo_get_ticket_status", map[string]interface{}{"ticket_id": "TE-0001"})
+	if res["isError"] != true || errorCode(t, text) != "INTERNAL" || !strings.Contains(text, `"retryable": true`) {
+		t.Fatalf("got %s", text)
+	}
+}

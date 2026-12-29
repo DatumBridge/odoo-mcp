@@ -1,6 +1,6 @@
 # odoo_create_ticket
 
-Create a travel expense ticket in Odoo (`travel.expense.ticket`) from the Maker-confirmed claim. Odoo validates the employee and the policy at once; the ticket becomes `PENDING_CHECKER` or `VALIDATION_BLOCKED`. Nothing is approved or posted by this tool.
+Create a travel expense ticket in Odoo (`travel.expense.ticket`) from the Maker-confirmed claim. Odoo validates the employee and the policy at once (read the result with `odoo_get_ticket_status`); the ticket becomes `PENDING_CHECKER` or `VALIDATION_BLOCKED`. Nothing is approved or posted by this tool.
 
 The gateway injects `credentials_json` from the connected Odoo vault. Do not invent a token, paste a secret, or pass `credentials_path` / `credentials_json`. If those fields appear in the schema, omit them.
 
@@ -57,8 +57,7 @@ The Maker confirmed a travel expense claim and the workflow must register it in 
 | `version` | `1` | Current version; send it as `expected_version`. |
 | `status` | `"PENDING_CHECKER"` | `PENDING_CHECKER` or `VALIDATION_BLOCKED`. |
 | `snapshot_ref` | `"S001"` | Snapshot of the submitted data. |
-| `validation` | `{"employee_result":"PASS","policy_result":"PASS","eligible_amount":5300000,"issues":[]}` | Result of the employee and policy checks (data, not an error). |
-| `accounting_preview` | `{"lines":[]}` | Preview of the journal entry. |
+| `total_amount` | `8900000` | Claimed total in VND. |
 | `success` | `true` | Always true on success. |
 
 ## Error codes
@@ -71,7 +70,6 @@ Errors come back as an MCP Tool Error with a JSON body `{"success": false, "erro
 | `CHECKLIST_INCOMPLETE` | false | A required document is missing. | Ask the Maker for the document. |
 | `CHECKLIST_VERSION_MISMATCH` | false | `checklist_version` is not the one effective for the trip. | Call `odoo_get_ticket_checklist` again. |
 | `IDEMPOTENCY_CONFLICT` | false | The key was used with another payload. | Use a new key for a new claim. |
-| `MAPPING_MISSING` | false | Odoo has no accounting mapping for a category. | Stop. Report to the operator. |
 | `FORBIDDEN` | false | The Odoo user is not in the Travel Expense Service group, or the actor is not allowed. | Stop. Report to the operator. |
 | `INTERNAL` | true | Unexpected Odoo error. | Retry with backoff. |
 

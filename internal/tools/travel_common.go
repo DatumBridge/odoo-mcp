@@ -3,6 +3,7 @@ package tools
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"math"
 	"strings"
 	"time"
@@ -89,7 +90,7 @@ func parseISODate(m map[string]interface{}, key string) (time.Time, *travelError
 func wholeNumber(v interface{}) (int64, bool) {
 	switch t := v.(type) {
 	case float64:
-		if t != math.Trunc(t) || math.IsInf(t, 0) || math.IsNaN(t) || math.Abs(t) > 1e15 {
+		if t != math.Trunc(t) || math.IsInf(t, 0) || math.IsNaN(t) || math.Abs(t) > maxTravelInt {
 			return 0, false
 		}
 		return int64(t), true
@@ -104,10 +105,13 @@ func wholeNumber(v interface{}) (int64, bool) {
 	return 0, false
 }
 
+// maxTravelInt is the largest value an Odoo integer column holds.
+const maxTravelInt = math.MaxInt32
+
 func positiveWhole(v interface{}, name string) (int64, *travelError) {
 	n, ok := wholeNumber(v)
-	if !ok || n <= 0 {
-		return 0, validationError("%s must be a positive integer", name)
+	if !ok || n <= 0 || n > maxTravelInt {
+		return 0, validationError("%s must be a positive integer up to %d", name, maxTravelInt)
 	}
 	return n, nil
 }
@@ -118,7 +122,8 @@ func callTravel(client *odoo.Client, method string, payload map[string]interface
 	defer cancel()
 	res, err := client.ExecuteKW(c, travelModel, method, []interface{}{payload}, nil)
 	if err != nil {
-		return mcp.ToolResultError(err.Error())
+		log.Printf("travel expense %s: %v", method, err)
+		return travelErrorResult("INTERNAL", "Odoo is unreachable or refused the call", true)
 	}
 	body, ok := res.(map[string]interface{})
 	if !ok {
@@ -140,7 +145,7 @@ func travelHandler(method string, check func(map[string]interface{}) (map[string
 	return func(args json.RawMessage) map[string]interface{} {
 		client, m, err := clientFrom(args)
 		if err != nil {
-			return mcp.ToolResultError(err.Error())
+			return travelErrorResult("FORBIDDEN", "Odoo credentials are missing or invalid", false)
 		}
 		payload, terr := check(m)
 		if terr != nil {

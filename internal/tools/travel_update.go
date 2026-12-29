@@ -2,6 +2,11 @@ package tools
 
 var travelUpdateActions = []string{"MAKER_CONFIRM", "UPDATE_DATA", "REVALIDATE", "CHECKER_DECISION", "RETRY_POST"}
 
+var travelChangeKeys = map[string]struct{}{
+	"lines": {}, "documents": {}, "document_employee": {}, "destination": {}, "trip_start": {}, "trip_end": {},
+	"total_amount": {}, "document_result_ref": {}, "attachment_refs": {}, "maker_confirmation_ref": {},
+}
+
 func registerTravelUpdateTool(add toolAdder) {
 	add(
 		"odoo_update_ticket",
@@ -60,6 +65,14 @@ func checkTravelUpdate(m map[string]interface{}) (map[string]interface{}, *trave
 		changes, ok := payload["changes"].(map[string]interface{})
 		if !ok || len(changes) == 0 {
 			return nil, validationError("changes is required for UPDATE_DATA")
+		}
+		for key := range changes {
+			if _, allowed := travelChangeKeys[key]; !allowed {
+				return nil, validationError("changes may not touch %s", key)
+			}
+		}
+		if _, err := requireString(changes, "maker_confirmation_ref"); err != nil {
+			return nil, validationError("a new maker_confirmation_ref is required in changes")
 		}
 	case "CHECKER_DECISION":
 		if _, err := requireString(payload, "idempotency_key"); err != nil {

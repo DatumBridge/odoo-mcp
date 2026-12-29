@@ -3,6 +3,7 @@ package tools
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 var travelCategories = map[string]struct{}{"AIRFARE": {}, "HOTEL": {}, "MEAL": {}, "TAXI": {}}
@@ -60,8 +61,10 @@ func registerTravelCreateTool(add toolAdder) {
 
 func checkTravelCreate(m map[string]interface{}) (map[string]interface{}, *travelError) {
 	payload := travelPayload(m)
-	if v, ok := payload["ticket_type"].(string); ok && v != "" && v != travelTicketType {
-		return nil, validationError("ticket_type must be %s", travelTicketType)
+	if raw, present := payload["ticket_type"]; present && raw != nil {
+		if v, ok := raw.(string); !ok || (v != "" && v != travelTicketType) {
+			return nil, validationError("ticket_type must be %s", travelTicketType)
+		}
 	}
 	for _, key := range []string{"idempotency_key", "employee_code", "maker_ref", "checklist_version"} {
 		if _, err := requireString(payload, key); err != nil {
@@ -101,10 +104,25 @@ func checkTravelCreate(m map[string]interface{}) (map[string]interface{}, *trave
 		if _, err := requireString(line, "document_id"); err != nil {
 			return nil, validationError("lines[%d].document_id is required", i)
 		}
+		days := map[string]time.Time{}
 		for _, key := range []string{"invoice_date", "check_in", "check_out"} {
 			if v, ok := line[key].(string); ok && strings.TrimSpace(v) != "" {
-				if _, derr := parseISODate(line, key); derr != nil {
+				d, derr := parseISODate(line, key)
+				if derr != nil {
 					return nil, validationError("lines[%d].%s must be an ISO date (YYYY-MM-DD)", i, key)
+				}
+				days[key] = d
+			}
+		}
+		if in, hasIn := days["check_in"]; hasIn {
+			if out, hasOut := days["check_out"]; hasOut && !out.After(in) {
+				return nil, validationError("lines[%d].check_out must be after check_in", i)
+			}
+		}
+		for _, key := range []string{"nights", "days"} {
+			if v, present := line[key]; present && v != nil {
+				if n, ok := wholeNumber(v); !ok || n < 0 || n > maxTravelInt {
+					return nil, validationError("lines[%d].%s must be a non-negative integer", i, key)
 				}
 			}
 		}
