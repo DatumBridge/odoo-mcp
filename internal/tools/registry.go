@@ -65,6 +65,9 @@ var toolOutputs = map[string]string{
 
 	// Travel expense (4)
 	"odoo_get_ticket_checklist": "checklist_version, schema_version, items",
+	"odoo_create_ticket":       "ticket_id, version, status, snapshot_ref",
+	"odoo_update_ticket":       "ticket_id, version, status, snapshot_ref",
+	"odoo_get_ticket_status":   "ticket_id, version, status, validation",
 }
 
 type relatedMeta struct {

@@ -42,6 +42,9 @@ func travelErrorResult(code, message string, retryable bool) map[string]interfac
 
 func registerTravelTools(add toolAdder) {
 	registerTravelChecklistTool(add)
+	registerTravelCreateTool(add)
+	registerTravelUpdateTool(add)
+	registerTravelStatusTool(add)
 }
 
 // travelPayload copies the tool arguments without the credential fields.
