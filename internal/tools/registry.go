@@ -44,13 +44,13 @@ var toolOutputs = map[string]string{
 	"odoo_list_activities": "activities, paging",
 
 	// Sales & Products (7)
-	"odoo_search_products":   "products, paging",
-	"odoo_get_product":       "product",
-	"odoo_list_quotations":   "quotations, paging",
-	"odoo_get_quotation":     "quotation",
-	"odoo_create_quotation":  "order_id, success",
-	"odoo_update_quotation":  "order_id, success",
-	"odoo_action_quotation":  "order_id, action, success",
+	"odoo_search_products":  "products, paging",
+	"odoo_get_product":      "product",
+	"odoo_list_quotations":  "quotations, paging",
+	"odoo_get_quotation":    "quotation",
+	"odoo_create_quotation": "order_id, success",
+	"odoo_update_quotation": "order_id, success",
+	"odoo_action_quotation": "order_id, action, success",
 
 	// Projects & Tasks (5)
 	"odoo_list_projects": "projects, paging",
@@ -60,8 +60,14 @@ var toolOutputs = map[string]string{
 	"odoo_update_task":   "task_id, success",
 
 	// Generic & Discovery (2)
-	"odoo_execute_kw":      "result, model, method",
-	"odoo_describe_model":  "fields, model",
+	"odoo_execute_kw":     "result, model, method",
+	"odoo_describe_model": "fields, model",
+
+	// Travel expense (4)
+	"odoo_get_ticket_checklist": "checklist_version, schema_version, items",
+	"odoo_create_ticket":        "ticket_id, version, status, snapshot_ref, total_amount",
+	"odoo_update_ticket":        "ticket_id, version, status, snapshot_ref",
+	"odoo_get_ticket_status":    "ticket_id, version, status, allowed_actions, validation, accounting_preview, journal_entry_id, posting_error",
 }
 
 type relatedMeta struct {
@@ -81,6 +87,7 @@ var paramRelated = map[string]relatedMeta{
 	"payslip_id":    {tool: "odoo_list_payslips", field: "payslips[0].id"},
 	"project_id":    {tool: "odoo_list_projects", field: "projects[0].id"},
 	"task_id":       {tool: "odoo_list_tasks", field: "tasks[0].id"},
+	"ticket_id":     {tool: "odoo_create_ticket", field: "ticket_id"},
 }
 
 func annotateRelated(props map[string]interface{}) {
@@ -143,6 +150,7 @@ func Register() ([]mcp.ToolDesc, map[string]mcp.ToolHandler) {
 	registerSalesTools(add)
 	registerProjectTools(add)
 	registerGenericTools(add)
+	registerTravelTools(add)
 
 	return descs, handlers
 }
