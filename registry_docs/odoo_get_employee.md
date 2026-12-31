@@ -29,7 +29,7 @@ The user asks for full details, contact information, or profile of a specific em
 | Name | Required | Type | Sample | Related tool | Meaning |
 |---|---|---|---|---|---|
 | `employee_id` | yes | integer | `1` | odoo_search_employees → employees[0].id | Odoo employee ID. |
-| `fields` | no | array | `["id", "name", "work_email", "department_id"]` | — | Optional field list. |
+| `fields` | no | array | `["id", "name", "work_email", "department_id"]` | — | Optional field list. Omit for the standard profile (contact, job, birthday, marital status, identification, passport, emergency contact). |
 
 **Related tool** (optional): when the user did not supply this id, Deep runs the named producer on the same MCP server and binds the output field (`tool` → `field`, machine-read as `x-datumbridge-related-tool` + `x-datumbridge-output-field` on the JSON Schema property). Use a concrete bind path (`id`, `employees[0].id`). Leave `—` for free-text, enums, and values only the user can give. Samples stay shapes; never send `"example-id"` live.
 

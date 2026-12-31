@@ -32,6 +32,10 @@ func registerHRTools(add toolAdder) {
 				"type":        "string",
 				"description": "Partial employee name search.",
 			},
+			"employee_code": map[string]interface{}{
+				"type":        "string",
+				"description": "Exact employee code, e.g. 'EMP001'. Needs the datumbridge_travel_expense addon on the Odoo side.",
+			},
 			"work_email": map[string]interface{}{
 				"type":        "string",
 				"description": "Filter by employee work email.",
@@ -206,6 +210,9 @@ func handleSearchEmployees(args json.RawMessage) map[string]interface{} {
 		if name := strArg(m, "name"); name != "" {
 			domain = append(domain, []interface{}{"name", "ilike", name})
 		}
+		if code := strArg(m, "employee_code"); code != "" {
+			domain = append(domain, []interface{}{"employee_code", "=", code})
+		}
 		if email := strArg(m, "work_email"); email != "" {
 			domain = append(domain, []interface{}{"work_email", "ilike", email})
 		}
@@ -264,8 +271,8 @@ func handleGetEmployee(args json.RawMessage) map[string]interface{} {
 	fields := sliceStrArg(m, "fields")
 	if len(fields) == 0 {
 		fields = append(defaultEmployeeFields,
-			"birthday", "gender", "marital", "identification_id", "passport_id",
-			"emergency_contact", "emergency_phone", "notes",
+			"birthday", "marital", "identification_id", "passport_id",
+			"emergency_contact", "emergency_phone",
 		)
 	}
 

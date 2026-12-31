@@ -29,6 +29,7 @@ The user asks to find, list, or search employees by name, department, or manager
 | Name | Required | Type | Sample | Related tool | Meaning |
 |---|---|---|---|---|---|
 | `name` | no | string | `"John"` | — | Partial employee name filter. |
+| `employee_code` | no | string | `"EMP001"` | — | Exact employee code. Needs the datumbridge_travel_expense addon in Odoo. |
 | `work_email` | no | string | `"john@example.com"` | — | Filter by employee work email. |
 | `department_id` | no | integer | `3` | odoo_list_departments → departments[0].id | Filter by department ID. |
 | `job_id` | no | integer | `5` | — | Filter by job position ID. |
