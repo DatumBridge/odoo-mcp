@@ -359,3 +359,91 @@ func TestTravelOdooFailureIsInternalAndRetryable(t *testing.T) {
 		t.Fatalf("got %s", text)
 	}
 }
+
+func rawCall(t *testing.T, tool string, args map[string]interface{}, answer func(method string) interface{}) []map[string]interface{} {
+	t.Helper()
+	var bodies []map[string]interface{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID     int64 `json:"id"`
+			Params struct {
+				Service string        `json:"service"`
+				Args    []interface{} `json:"args"`
+			} `json:"params"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var result interface{} = 1
+		if req.Params.Service != "common" {
+			method := req.Params.Args[4].(string)
+			body := map[string]interface{}{"method": method, "args": req.Params.Args[5]}
+			if len(req.Params.Args) > 6 {
+				body["kwargs"] = req.Params.Args[6]
+			}
+			bodies = append(bodies, body)
+			result = answer(method)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"jsonrpc": "2.0", "id": req.ID, "result": result})
+	}))
+	defer srv.Close()
+	_, handlers := Register()
+	args["credentials_json"] = `{"base_url":"` + srv.URL + `","db":"d","username":"u","api_key":"k"}`
+	raw, _ := json.Marshal(args)
+	handlers[tool](raw)
+	return bodies
+}
+
+func TestGetEmployeeDefaultFieldsAvoidMissingColumns(t *testing.T) {
+	bodies := rawCall(t, "odoo_get_employee", map[string]interface{}{"employee_id": 2}, func(string) interface{} {
+		return []interface{}{map[string]interface{}{"id": 2}}
+	})
+	text, _ := json.Marshal(bodies)
+	for _, bad := range []string{`"gender"`, `"notes"`} {
+		if strings.Contains(string(text), bad) {
+			t.Fatalf("default fields still ask for %s: %s", bad, text)
+		}
+	}
+	if !strings.Contains(string(text), `"birthday"`) {
+		t.Fatalf("default fields lost birthday: %s", text)
+	}
+}
+
+func TestGetEmployeeUsesCallerFields(t *testing.T) {
+	bodies := rawCall(t, "odoo_get_employee", map[string]interface{}{"employee_id": 2, "fields": []string{"id", "name"}}, func(string) interface{} {
+		return []interface{}{map[string]interface{}{"id": 2}}
+	})
+	text, _ := json.Marshal(bodies)
+	if !strings.Contains(string(text), `"fields":["id","name"]`) {
+		t.Fatalf("caller fields not used: %s", text)
+	}
+}
+
+func TestSearchEmployeesFiltersByCode(t *testing.T) {
+	answer := func(method string) interface{} {
+		if method == "search_count" {
+			return 0
+		}
+		return []interface{}{}
+	}
+	with, _ := json.Marshal(rawCall(t, "odoo_search_employees", map[string]interface{}{"employee_code": "EMP001"}, answer))
+	if !strings.Contains(string(with), `["employee_code","=","EMP001"]`) {
+		t.Fatalf("domain lacks employee_code: %s", with)
+	}
+	without, _ := json.Marshal(rawCall(t, "odoo_search_employees", map[string]interface{}{"name": "Anh"}, answer))
+	if strings.Contains(string(without), "employee_code") {
+		t.Fatalf("domain has employee_code without the argument: %s", without)
+	}
+}
+
+func TestSearchEmployeesSchemaListsEmployeeCode(t *testing.T) {
+	defs, _ := Register()
+	for _, d := range defs {
+		if d.Name == "odoo_search_employees" {
+			text, _ := json.Marshal(d.InputSchema)
+			if !strings.Contains(string(text), "employee_code") {
+				t.Fatalf("schema lacks employee_code: %s", text)
+			}
+			return
+		}
+	}
+	t.Fatal("odoo_search_employees not registered")
+}
